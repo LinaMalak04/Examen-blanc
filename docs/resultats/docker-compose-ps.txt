@@ -1,0 +1,14 @@
+NAME                     IMAGE                              STATUS
+exam-analytics-service   examen-blanc-analytics-service     Up 3 minutes
+exam-axonserver          axoniq/axonserver:latest           Up 34 minutes
+exam-config-service      examen-blanc-config-service        Up 3 minutes (healthy)
+exam-customer-service    examen-blanc-customer-service      Up 3 minutes
+exam-discovery-service   examen-blanc-discovery-service     Up 3 minutes (healthy)
+exam-frontend            examen-blanc-frontend              Up 3 minutes
+exam-gateway-service     examen-blanc-gateway-service       Up 3 minutes
+exam-inventory-service   examen-blanc-inventory-service     Up 3 minutes
+exam-kafka               confluentinc/cp-kafka:7.6.1        Up 3 minutes
+exam-keycloak            quay.io/keycloak/keycloak:19.0.3   Up 3 minutes
+exam-mysql               mysql:8.4                          Up 34 minutes (healthy)
+exam-order-service       examen-blanc-order-service         Up 3 minutes
+exam-zookeeper           confluentinc/cp-zookeeper:7.6.1    Up 3 minutes

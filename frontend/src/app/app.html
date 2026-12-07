@@ -1,0 +1,24 @@
+<nav class="navbar navbar-expand navbar-dark bg-dark px-3">
+  <a class="navbar-brand" routerLink="/"><i class="bi bi-diagram-3"></i> E-Commerce CQRS</a>
+  @if (security.username()) {
+    <ul class="navbar-nav me-auto">
+      <li class="nav-item"><a class="nav-link" routerLink="/customers" routerLinkActive="active"><i class="bi bi-people"></i> Clients</a></li>
+      <li class="nav-item"><a class="nav-link" routerLink="/products" routerLinkActive="active"><i class="bi bi-box-seam"></i> Produits</a></li>
+      <li class="nav-item"><a class="nav-link" routerLink="/orders" routerLinkActive="active"><i class="bi bi-cart"></i> Commandes</a></li>
+      <li class="nav-item"><a class="nav-link" routerLink="/analytics" routerLinkActive="active"><i class="bi bi-graph-up"></i> Analytics</a></li>
+    </ul>
+    <span class="navbar-text me-3">
+      <i class="bi bi-person-circle"></i> {{ security.fullName() }} ({{ security.username() }})
+      @for (r of security.roles(); track r) {
+        <span class="badge ms-1" [class.bg-danger]="r === 'ADMIN'" [class.bg-info]="r !== 'ADMIN'">{{ r }}</span>
+      }
+    </span>
+    <button class="btn btn-warning btn-sm" (click)="security.logout()"><i class="bi bi-box-arrow-right"></i> Déconnexion</button>
+  } @else {
+    <span class="me-auto"></span>
+    <button class="btn btn-success btn-sm" (click)="security.login()"><i class="bi bi-box-arrow-in-right"></i> Connexion</button>
+  }
+</nav>
+<main class="container-fluid px-4 py-4">
+  <router-outlet />
+</main>

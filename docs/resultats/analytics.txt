@@ -1,0 +1,17 @@
+=== GET /api/analytics/windows?seconds=40 (via la gateway) ===
+status: RUNNING
+01:24:15 -> 01:24:20  commandes=0  total=0 DH
+01:24:20 -> 01:24:25  commandes=0  total=0 DH
+01:24:25 -> 01:24:30  commandes=8  total=54150 DH
+01:24:30 -> 01:24:35  commandes=9  total=70225 DH
+01:24:35 -> 01:24:40  commandes=10  total=118175 DH
+01:24:40 -> 01:24:45  commandes=10  total=50010 DH
+01:24:45 -> 01:24:50  commandes=10  total=116030 DH
+01:24:50 -> 01:24:55  commandes=2  total=30600 DH
+
+=== Topic Kafka orders-analytics (5 messages) ===
+2026-12-07T01:19:05Z	{"start":1796606345000,"end":1796606350000,"count":2,"total":20015.0}
+2026-12-07T01:19:10Z	{"start":1796606350000,"end":1796606355000,"count":2,"total":8900.0}
+2026-12-07T01:23:55Z	{"start":1796606635000,"end":1796606640000,"count":1,"total":3240.0}
+2026-12-07T01:24:00Z	{"start":1796606640000,"end":1796606645000,"count":1,"total":8500.0}
+2026-12-07T01:24:25Z	{"start":1796606665000,"end":1796606670000,"count":2,"total":19100.0}

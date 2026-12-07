@@ -1,0 +1,2 @@
+3 clients, 3 produits disponibles, simulation pendant 25s
+49 commandes envoyees

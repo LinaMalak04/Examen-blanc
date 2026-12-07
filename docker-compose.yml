@@ -1,0 +1,162 @@
+# Deploiement complet du systeme distribue dans des conteneurs Docker.
+# Prerequis : construire les jars (mvn -DskipTests package) puis : docker compose up -d --build
+# Interfaces : frontend http://localhost:4200 | gateway http://localhost:8888 | Eureka http://localhost:8761
+#              Axon Server http://localhost:8024 | Keycloak http://localhost:8180 (admin/admin)
+
+x-service-env: &service-env
+  CONFIG_SERVER_URL: http://config-service:9999
+  EUREKA_URL: http://discovery-service:8761/eureka
+  MYSQL_HOST: mysql
+  MYSQL_PORT: 3306
+  AXON_SERVER: axonserver:8124
+  KAFKA_BOOTSTRAP: kafka:29092
+  KEYCLOAK_ISSUER: http://localhost:8180/realms/exam-realm
+  KEYCLOAK_JWK_URI: http://keycloak:8080/realms/exam-realm/protocol/openid-connect/certs
+
+services:
+  # ---------------- Infrastructure ----------------
+  mysql:
+    image: mysql:8.4
+    container_name: exam-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      retries: 10
+
+  axonserver:
+    image: axoniq/axonserver:latest
+    container_name: exam-axonserver
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+    ports:
+      - "8024:8024"
+      - "8124:8124"
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: exam-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: exam-kafka
+    depends_on:
+      - zookeeper
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:19.0.3
+    container_name: exam-keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/exam-realm.json:/opt/keycloak/data/import/exam-realm.json:ro
+
+  # ---------------- Services techniques ----------------
+  config-service:
+    build: ./config-service
+    container_name: exam-config-service
+    environment:
+      CONFIG_REPO: file:/config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro
+    ports:
+      - "9999:9999"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9999/actuator/health"]
+      interval: 10s
+      retries: 10
+
+  discovery-service:
+    build: ./discovery-service
+    container_name: exam-discovery-service
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      retries: 10
+
+  gateway-service:
+    build: ./gateway-service
+    container_name: exam-gateway-service
+    environment: *service-env
+    ports:
+      - "8888:8888"
+    depends_on:
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+
+  # ---------------- Micro-services fonctionnels ----------------
+  customer-service:
+    build: ./customer-service
+    container_name: exam-customer-service
+    environment: *service-env
+    depends_on: &business-deps
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      mysql: { condition: service_healthy }
+      axonserver: { condition: service_started }
+      keycloak: { condition: service_started }
+
+  inventory-service:
+    build: ./inventory-service
+    container_name: exam-inventory-service
+    environment: *service-env
+    depends_on: *business-deps
+
+  order-service:
+    build: ./order-service
+    container_name: exam-order-service
+    environment: *service-env
+    depends_on:
+      <<: *business-deps
+      kafka: { condition: service_started }
+
+  analytics-service:
+    build: ./analytics-service
+    container_name: exam-analytics-service
+    environment:
+      <<: *service-env
+      KAFKA_STREAMS_STATE_DIR: /tmp/kafka-streams
+    depends_on:
+      config-service: { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      kafka: { condition: service_started }
+
+  # ---------------- Frontend ----------------
+  frontend:
+    build: ./frontend
+    container_name: exam-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - gateway-service
+
+volumes:
+  mysql-data:
+  axon-data:
+  axon-events:

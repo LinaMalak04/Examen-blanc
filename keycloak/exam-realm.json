@@ -1,0 +1,51 @@
+{
+  "realm": "exam-realm",
+  "displayName": "Examen Systemes Distribues",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "roles": {
+    "realm": [
+      { "name": "USER", "description": "Consulter le catalogue, les clients et passer des commandes" },
+      { "name": "ADMIN", "description": "Gerer les clients, les produits et le cycle de vie des commandes" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "exam-frontend",
+      "name": "Frontend Angular",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "user1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Lina",
+      "lastName": "User",
+      "email": "user1@exam.local",
+      "credentials": [{ "type": "password", "value": "1234", "temporary": false }],
+      "realmRoles": ["USER", "default-roles-exam-realm"]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Malak",
+      "lastName": "Admin",
+      "email": "admin1@exam.local",
+      "credentials": [{ "type": "password", "value": "1234", "temporary": false }],
+      "realmRoles": ["USER", "ADMIN", "default-roles-exam-realm"]
+    }
+  ]
+}

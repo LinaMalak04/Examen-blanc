@@ -1,0 +1,37 @@
+===== 1. Securite (Keycloak + gateway + resource servers) =====
+GET /api/products sans jeton                                   -> HTTP 401  
+GET /api/products avec user1 (USER)                            -> HTTP 200  [{"id":"00927a1f-7a9c-4d84-be96-044bab0bd533","name":"Tablette Lenovo","price":2900.0,"quantity":0,"state":"PRODUCTION",
+POST /api/customers avec user1 (USER) : reserve ADMIN          -> HTTP 403  
+POST /api/customers avec un email invalide (ADMIN)             -> HTTP 400  {"error":"An exception was thrown by the remote message handling component: Adresse mail invalide : pas-un-email"}
+
+===== 2. Commande par user1 + Saga (reservation du stock) =====
+Stock imprimante avant : 3 (DISPONIBLE)
+Commande creee par user1 : 542da58a-038b-4472-9ad1-95cf3aabc389
+Statut apres la Saga : ACTIVATED / total=3240 / Stock reserve
+Stock imprimante apres : 0 (RUPTURE)
+
+===== 3. Cycle de vie de la commande (ADMIN) =====
+user1 essaie de passer la commande en PREPARATION              -> HTTP 403  
+Transition interdite ACTIVATED -> DELIVERED                    -> HTTP 400  {"error":"An exception was thrown by the remote message handling component: Transition impossible : ACTIVATED -> DELIVER
+ACTIVATED -> PREPARATION                                       -> HTTP 200  
+PREPARATION -> ABANDONED (le stock doit etre rendu)            -> HTTP 200  
+Stock imprimante apres abandon : 3 (DISPONIBLE)
+
+===== 4. Event Sourcing : evenements de la commande et du produit dans Axon Server =====
+  #0 OrderCreatedEvent -> CREATED
+  #1 OrderStatusChangedEvent -> ACTIVATED
+  #2 OrderStatusChangedEvent -> PREPARATION
+  #3 OrderStatusChangedEvent -> ABANDONED
+Produit imprimante :
+  #0 ProductCreatedEvent -> DISPONIBLE
+  #1 ProductStockReservationRejectedEvent
+  #2 ProductStockReservedEvent (stock=0)
+  #3 ProductStateChangedEvent -> RUPTURE
+  #4 ProductStockReleasedEvent (stock=3)
+  #5 ProductStateChangedEvent -> DISPONIBLE
+
+===== 5. Livraison complete d'une commande =====
+Commande a70ca64a -> PREPARATION                               -> HTTP 200  
+Commande a70ca64a -> SHIPPED                                   -> HTTP 200  
+Commande a70ca64a -> DELIVERED                                 -> HTTP 200  
+Statut final : DELIVERED
